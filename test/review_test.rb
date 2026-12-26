@@ -206,7 +206,7 @@ class ReviewTest < DreamTest
     error = assert_raises(Dream::Error) { Dream::Review.propose(@cfg, digest) }
     assert_equal 1, error.code
 
-    configure('model_cmd' => setup_model('lessons' => [], 'proposals' => []))
+    configure('model_cmd' => setup_model({'lessons' => [], 'proposals' => []}))
     error = assert_raises(Dream::Error) { Dream::Review.propose(@cfg, digest) }
     assert_equal 1, error.code
   end
