@@ -1,0 +1,114 @@
+#!/usr/bin/env ruby
+require 'fileutils'
+require 'securerandom'
+
+module DreamOmpAsk
+  UUID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
+  DATED = /\A\d{4}-\d{2}-\d{2}\z/
+  FLAGS = {
+    '--model' => :value, '--max-time' => :value, '--config' => :value, '--thinking' => :value,
+    '--append-system-prompt' => :value, '--system-prompt' => :value, '--hide-thinking' => :bool
+  }.freeze
+  FORBIDDEN = %w[--no-tools --no-title --no-session --session-dir --session-id --cwd --print -p --mode --tools --extension --no-extensions --offline].freeze
+
+  module_function
+
+  def fail_usage(message)
+    warn "dream ask: #{message}"
+    exit 64
+  end
+
+  def parse(argv)
+    review_dir = nil
+    date = nil
+    pass = []
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      case arg
+      when '--review-dir', '--date'
+        value = argv[i + 1]
+        fail_usage("#{arg} needs a value") if value.nil? || value.empty? || value.start_with?('--')
+        arg == '--review-dir' ? review_dir = value : date = value
+        i += 2
+        next
+      end
+      if FORBIDDEN.include?(arg) || FORBIDDEN.any? { |flag| arg.start_with?("#{flag}=") }
+        fail_usage("the wrapper sets #{arg.split('=', 2).first}; remove it from model_cmd")
+      end
+      if arg.start_with?('--')
+        name, inline = arg.split('=', 2)
+        kind = FLAGS[name]
+        fail_usage("unsupported option #{name}") unless kind
+        if kind == :value
+          value = inline
+          if value.nil?
+            value = argv[i + 1]
+            fail_usage("#{name} needs a value") if value.nil? || value.start_with?('--')
+            i += 2
+          else
+            i += 1
+          end
+          pass << name << value
+        else
+          fail_usage("#{name} takes no value") unless inline.nil?
+          pass << name
+          i += 1
+        end
+      else
+        fail_usage("unexpected argument #{arg}; the prompt comes on stdin")
+      end
+    end
+    fail_usage('missing --review-dir DIR') unless review_dir
+    fail_usage('invalid --date') if date && !date.match?(DATED)
+    [File.expand_path(review_dir), date || Time.now.utc.strftime('%Y-%m-%d'), pass]
+  end
+
+  def next_id(dir, date)
+    return SecureRandom.uuid unless ENV['DREAM_MODEL_STEP'] == 'review'
+    base = File.join(dir, "#{date}.session")
+    stamp = Time.now.utc
+    loop do
+      if !File.exist?(base) && !File.symlink?(base)
+        path = base
+      else
+        path = File.join(dir, "#{stamp.strftime('%Y-%m-%d-%H%M%S%6N')}.session")
+        stamp += Rational(1, 1_000_000)
+      end
+      id = SecureRandom.uuid
+      begin
+        File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0600) do |file|
+          file.write("#{id}\n")
+          file.fsync
+        end
+        return id
+      rescue Errno::EEXIST
+        next
+      end
+    end
+  end
+
+  def run(argv)
+    dir, date, pass = parse(argv)
+    FileUtils.mkdir_p(dir, mode: 0700)
+    id = next_id(dir, date)
+    work = File.join(dir, '.dream-review')
+    FileUtils.mkdir_p(work, mode: 0700)
+    home = ENV['HOME']
+    home = Dir.home if home.nil? || home.empty?
+    sessions = File.join(home, '.omp', 'agent', 'sessions', '-')
+    FileUtils.mkdir_p(sessions, mode: 0700)
+    omp = ENV['OMP_BIN']
+    omp = 'omp' if omp.nil? || omp.empty?
+    command = [omp, '-p', '--no-tools', '--no-title', '--agent-name', 'dream',
+               '--session-dir', sessions, '--session-id', id, '--cwd', work, *pass]
+    begin
+      exec(*command, chdir: work)
+    rescue Errno::ENOENT, Errno::EACCES
+      warn "dream ask: cannot run #{omp}; set OMP_BIN or put omp in PATH"
+      78
+    end
+  end
+end
+
+exit DreamOmpAsk.run(ARGV) if $PROGRAM_NAME == __FILE__

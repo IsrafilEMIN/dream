@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+require 'digest'
+require 'fileutils'
+require 'tmpdir'
+
+Dir.chdir(__dir__)
+abort 'Privacy check failed' unless system(RbConfig.ruby, 'test/privacy.rb')
+files = %w[dream example/model.rb example/sessions/review.md example-config.yml LICENSE README.md]
+files.concat(Dir['lib/**/*.rb', 'spec/*', 'omp/**/*'].select { |p| File.file?(p) }.sort)
+abort 'Package files must be regular files' unless files.all? { |p| File.lstat(p).file? }
+FileUtils.mkdir_p('dist')
+Dir.mktmpdir('package-', 'dist') do |dir|
+  archive = File.join(dir, 'dream.tar.gz')
+  abort 'Packaging failed' unless system({'COPYFILE_DISABLE' => '1'}, 'tar', '-czf', archive, *files)
+  digest = Digest::SHA256.file(archive).hexdigest
+  path = "dist/dream-#{digest}.tar.gz"
+  File.rename(archive, path)
+  line = "#{digest}  #{path}\n"
+  File.write(path + '.sha256', line)
+  print line
+end

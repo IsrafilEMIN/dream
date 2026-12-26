@@ -1,0 +1,9 @@
+{
+  "name": "dream-omp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Optional omp adapter for the dream program",
+  "omp": {
+    "extensions": ["./index.ts"]
+  }
+}

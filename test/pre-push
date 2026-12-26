@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+require 'open3'
+require_relative 'privacy'
+
+revisions = ARGV.empty? ? STDIN.each_line.map { |line| line.split[1] } : ARGV
+revisions.reject! { |rev| rev.match?(/\A0+\z/) }
+exit 0 if revisions.empty?
+
+def git(*args)
+  text, status = Open3.capture2('git', *args)
+  abort 'Cannot scan Git objects' unless status.success?
+  text
+end
+
+seen = {}
+scan = Privacy.new
+git('rev-list', *revisions).lines.each do |revision|
+  sha = revision.strip
+  scan.check(sha, git('log', '-1', '--format=%B', sha))
+  git('ls-tree', '-rz', sha).split("\0").each do |entry|
+    header, path = entry.split("\t", 2)
+    _, type, oid = header.split
+    abort 'Only ordinary files can be scanned' unless type == 'blob'
+    scan.check(sha, path)
+    next if seen[oid]
+    seen[oid] = true
+    scan.check("#{sha}:#{path}", git('cat-file', 'blob', oid))
+  end
+end
+exit scan.clean

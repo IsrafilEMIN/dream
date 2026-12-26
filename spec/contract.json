@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "settings": {
+    "data_dir":"~/.local/share/dream", "report_dir":null,
+    "summary_file":"/Users/Shared/underground-status/dream.json",
+    "log_days":30, "alert":null, "sessions_dir":null, "sessions_cmd":null,
+    "model_cmd":null, "timeout":120, "targets":[], "window_max_days":7,
+    "digest_max_bytes":100000, "instructions":""
+  },
+  "target":["name","path","files","apply_cmd"],
+  "commands":{
+    "sessions":["from","to"], "digest":["limit"], "ask":[], "propose":[], "check":[], "report":["date"],
+    "run":[], "status":[], "log":["last","run","follow"], "facts":[], "proposals":[], "decide":["accept","reject"], "apply":[], "help":[]
+  },
+  "report":["format","date","lessons","proposals","facts","skipped"],
+  "fact_states":["open","saved","undone","failed"],
+  "status":["format","program","state","facts","messages"],
+  "log":["format","time","level","run","block","text"]
+}

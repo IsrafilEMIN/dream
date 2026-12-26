@@ -1,0 +1,166 @@
+{
+  "program": "dream",
+  "format": 1,
+  "status": {
+    "fields": ["format", "program", "state", "facts", "messages"],
+    "message_fields": ["id", "text", "do", "since"],
+    "fact_fields": ["name", "text"],
+    "states": ["ok", "attention"],
+    "facts": {
+      "newest_report": "newest report",
+      "open_proposals": "open proposals",
+      "applied_proposals": "applied proposals",
+      "refused_proposals": "refused proposals",
+      "facts_saved": "facts saved",
+      "facts_failed": "facts failed",
+      "last_failure": "last failure"
+    },
+    "none": "none"
+  },
+  "alerts": {
+    "format": 1,
+    "program": "dream",
+    "state_file": "state/alerts.json",
+    "lock_file": "state/alerts.lock",
+    "fields": ["format", "program", "event", "id", "text", "do", "since"],
+    "events": ["begin", "end"]
+  },
+  "log": {
+    "path": "log.jsonl",
+    "fields": ["format", "time", "level", "run", "block", "text"],
+    "levels": ["info", "warning", "error"],
+    "plain": "%{time} %{level} run=%{run} block=%{block} %{text}",
+    "text_limit": 2000,
+    "cut_suffix": " [cut]",
+    "redacted": "[redacted]",
+    "default_days": 30,
+    "bad_level_code": 70,
+    "bad_last_code": 64
+  },
+  "cases": {
+    "no_report": {
+      "facts": [
+        {"name": "newest report", "text": "none"},
+        {"name": "open proposals", "text": "0"},
+        {"name": "applied proposals", "text": "0"},
+        {"name": "refused proposals", "text": "0"},
+        {"name": "facts saved", "text": "0"},
+        {"name": "facts failed", "text": "0"},
+        {"name": "last failure", "text": "none"}
+      ],
+      "messages": []
+    },
+    "attention": {
+      "date": "2026-12-26",
+      "hash": "abc123",
+      "proposals": [
+        {"id": "p1", "target": "config", "base_rev": "rev1", "file": "RULES.md", "change": "sample change one", "reason": "sample reason one", "quotes": ["sample quote one"], "self_test": "passed"},
+        {"id": "p2", "target": "config", "base_rev": "rev2", "file": "RULES.md", "change": "sample change two", "reason": "sample reason two", "quotes": ["sample quote two"], "self_test": "passed"},
+        {"id": "p3", "target": "config", "base_rev": "rev3", "file": "AGENTS.md", "change": "sample change three", "reason": "sample reason three", "quotes": ["sample quote three"], "self_test": "passed"}
+      ],
+      "states": {"p1": "open", "p2": "applied", "p3": "refused"},
+      "facts": [
+        {"id": "f1", "exact_text": "sample fact one", "quote": "sample fact quote one", "memory_state": "saved"},
+        {"id": "f2", "exact_text": "sample fact two", "quote": "sample fact quote two", "memory_state": "failed"},
+        {"id": "f3", "exact_text": "sample fact three", "quote": "sample fact quote three", "memory_state": "open"}
+      ],
+      "failure": {"time": "2026-12-26T03:00:00Z", "code": 1, "text": "the model command failed"},
+      "expected_state": "attention",
+      "expected_facts": [
+        {"name": "newest report", "text": "2026-12-26"},
+        {"name": "open proposals", "text": "1"},
+        {"name": "applied proposals", "text": "1"},
+        {"name": "refused proposals", "text": "1"},
+        {"name": "facts saved", "text": "1"},
+        {"name": "facts failed", "text": "1"},
+        {"name": "last failure", "text": "2026-12-26T03:00:00Z code 1: the model command failed"}
+      ],
+      "expected_messages": [
+        {"id": "open:abc123", "text": "1 open proposal in the report of 2026-12-26", "do": "run: dream proposals newest --config FILE", "since": "2026-12-26T00:00:00Z"},
+        {"id": "facts-failed:abc123", "text": "1 fact failed to save from the report of 2026-12-26", "do": "run: dream facts 2026-12-26 --config FILE", "since": "2026-12-26T00:00:00Z"},
+        {"id": "run-failed", "text": "the last dream run failed (code 1): the model command failed", "do": "run: dream log --last 20 --config FILE", "since": "2026-12-26T03:00:00Z"}
+      ]
+    },
+    "plural": {
+      "date": "2026-12-27",
+      "hash": "def456",
+      "proposals": [
+        {"id": "p1", "target": "config", "base_rev": "rev1", "file": "RULES.md", "change": "sample change", "reason": "sample reason", "quotes": ["sample quote"], "self_test": "passed"},
+        {"id": "p2", "target": "config", "base_rev": "rev2", "file": "RULES.md", "change": "sample change", "reason": "sample reason", "quotes": ["sample quote"], "self_test": "passed"}
+      ],
+      "states": {},
+      "facts": [
+        {"id": "f1", "exact_text": "sample fact one", "quote": "sample fact quote one", "memory_state": "failed"},
+        {"id": "f2", "exact_text": "sample fact two", "quote": "sample fact quote two", "memory_state": "failed"}
+      ],
+      "failure": {"time": "2026-12-27T04:05:06Z", "code": 124, "text": ""},
+      "expected_state": "attention",
+      "expected_facts": [
+        {"name": "newest report", "text": "2026-12-27"},
+        {"name": "open proposals", "text": "2"},
+        {"name": "applied proposals", "text": "0"},
+        {"name": "refused proposals", "text": "0"},
+        {"name": "facts saved", "text": "0"},
+        {"name": "facts failed", "text": "2"},
+        {"name": "last failure", "text": "2026-12-27T04:05:06Z code 124"}
+      ],
+      "expected_messages": [
+        {"id": "open:def456", "text": "2 open proposals in the report of 2026-12-27", "do": "run: dream proposals newest --config FILE", "since": "2026-12-27T00:00:00Z"},
+        {"id": "facts-failed:def456", "text": "2 facts failed to save from the report of 2026-12-27", "do": "run: dream facts 2026-12-27 --config FILE", "since": "2026-12-27T00:00:00Z"},
+        {"id": "run-failed", "text": "the last dream run failed (code 124)", "do": "run: dream log --last 20 --config FILE", "since": "2026-12-27T04:05:06Z"}
+      ]
+    },
+    "resolved": {
+      "date": "2026-12-28",
+      "hash": "998877",
+      "proposals": [
+        {"id": "p1", "target": "config", "base_rev": "rev1", "file": "RULES.md", "change": "sample change", "reason": "sample reason", "quotes": ["sample quote"], "self_test": "passed"}
+      ],
+      "states": {"p1": "accepted"},
+      "facts": [
+        {"id": "f1", "exact_text": "sample fact one", "quote": "sample fact quote one", "memory_state": "saved"}
+      ],
+      "failure": null,
+      "expected_state": "ok",
+      "expected_facts": [
+        {"name": "newest report", "text": "2026-12-28"},
+        {"name": "open proposals", "text": "0"},
+        {"name": "applied proposals", "text": "0"},
+        {"name": "refused proposals", "text": "0"},
+        {"name": "facts saved", "text": "1"},
+        {"name": "facts failed", "text": "0"},
+        {"name": "last failure", "text": "none"}
+      ],
+      "expected_messages": []
+    },
+    "suffixed_date": {
+      "date": "2026-12-29-123456123456",
+      "hash": "fedcba",
+      "proposals": [
+        {"id": "p1", "target": "config", "base_rev": "rev1", "file": "RULES.md", "change": "sample change", "reason": "sample reason", "quotes": ["sample quote"], "self_test": "passed"}
+      ],
+      "states": {"p1": "open"},
+      "facts": [],
+      "failure": null,
+      "expected_state": "attention",
+      "expected_facts": [
+        {"name": "newest report", "text": "2026-12-29-123456123456"},
+        {"name": "open proposals", "text": "1"},
+        {"name": "applied proposals", "text": "0"},
+        {"name": "refused proposals", "text": "0"},
+        {"name": "facts saved", "text": "0"},
+        {"name": "facts failed", "text": "0"},
+        {"name": "last failure", "text": "none"}
+      ],
+      "expected_messages": [
+        {"id": "open:fedcba", "text": "1 open proposal in the report of 2026-12-29-123456123456", "do": "run: dream proposals newest --config FILE", "since": "2026-12-29T00:00:00Z"}
+      ]
+    }
+  },
+  "samples": {
+    "sanitize_input": "token=abc123\nAuthorization: Bearer sk-abcdefghijklmnopqrstuvwxyz0123456789 tail",
+    "forbidden": ["abc123", "sk-abcdefghijklmnopqrstuvwxyz0123456789"],
+    "required": "[redacted]",
+    "long_text_char": "x"
+  }
+}

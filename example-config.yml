@@ -1,0 +1,3 @@
+data_dir: ./example/output
+sessions_dir: ./example/sessions
+model_cmd: [ruby, example/model.rb]

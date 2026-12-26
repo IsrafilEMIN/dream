@@ -1,0 +1,4 @@
+#!/usr/bin/env ruby
+require_relative 'lib/cli'
+File.umask(0077)
+exit Dream::CLI.new(ARGV).call

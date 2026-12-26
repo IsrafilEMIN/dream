@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+require 'open3'
+require 'json'
+require 'rbconfig'
+Dir.chdir(File.expand_path('..', __dir__))
+exit 1 unless system(RbConfig.ruby, 'test/privacy.rb')
+files = ARGV.empty? ? Dir['test/*_test.rb'].sort : ARGV
+output, status = Open3.capture2e(RbConfig.ruby, '-e', 'ARGV.shift(ARGV.size).each { |path| require File.expand_path(path) }', *files)
+print output
+counts = output.match(/^(\d+) runs?, \d+ assertions?, (\d+) failures?, (\d+) errors?, (\d+) skips?$/)
+exit 1 unless counts
+planned, failures, errors, skipped = counts.captures.map(&:to_i)
+failed = failures + errors + skipped
+puts JSON.generate(planned: planned, passed: planned - failed, failed: failed)
+exit(status.success? && planned.positive? && failed.zero?)

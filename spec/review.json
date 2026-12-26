@@ -1,0 +1,74 @@
+{
+  "instructions": "Use the old complaint flow. Keep lessons short.",
+  "target": {
+    "name": "config",
+    "files": ["AGENTS.md", "skills/"]
+  },
+  "base_rev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "digest": {
+    "text": "owner: stop writing long replies\nassistant: noted\n"
+  },
+  "quote": "stop writing long replies",
+  "report": {
+    "lessons": ["Keep replies short."],
+    "proposals": [
+      {
+        "id": "fix-1",
+        "target": "config",
+        "base_rev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "AGENTS.md",
+        "change": "Use short replies.\n",
+        "reason": "The owner asked for shorter answers.",
+        "quotes": ["stop writing long replies"],
+        "self_test": "A later answer states the rule in two sentences."
+      }
+    ],
+    "facts": [
+      {
+        "id": "fact-1",
+        "exact_text": "The owner prefers short replies.",
+        "quote": "stop writing long replies"
+      }
+    ]
+  },
+  "extra_top_level": {
+    "format": 1,
+    "date": "2026-12-26",
+    "skipped": []
+  },
+  "lost_check": {
+    "prompt": "# Lost instruction check",
+    "response": {"lost": {"fix-1": []}},
+    "lost_reason": "the change loses an existing instruction; keep it:"
+  },
+  "rule_check": {
+    "prompt": "# Rule check",
+    "response": {"broken": {"fix-1": [1]}},
+    "max_controls": 6,
+    "max_false_alarms": 1,
+    "deterministic_positions": true,
+    "uses_changed_rule_text": true,
+    "not_enough_reason": "does not break it",
+    "too_wide_reason": "the rule is too wide"
+  },
+  "target_skip": "target broken: cannot read git HEAD or allowed files",
+  "proposal_skip_prefix": "proposal ",
+  "bad_quotes": ["a paraphrase", "not in the source"],
+  "secrets": [
+    "token ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "password = hunter2",
+    "-----BEGIN RSA PRIVATE KEY-----"
+  ],
+  "good_ids": ["fix-1", "Fact_2.ok", "1"],
+  "unsafe_ids": ["../escape", "", "a b", "a/b", ".hidden"],
+  "good_files": ["AGENTS.md", "skills/one/SKILL.md"],
+  "unsafe_files": ["../outside", ".git/config", "/absolute", "a//b", "a/", "a\\.git\\config"],
+  "bad_base_revs": ["HEAD", "abc", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "../x"],
+  "unknown_fields": {
+    "proposal": {"state": "open"},
+    "fact": {"memory_ref": "x"}
+  },
+  "base_rev_rule": "40 or 64 lowercase hexadecimal characters",
+  "prompt_sections": ["# Dream review", "## Instructions", "## Targets", "## Digest", "## Answer format"],
+  "prompt_omits_target_paths": true
+}

@@ -1,0 +1,63 @@
+{
+  "block": "sources",
+  "file": "lib/sources/main.rb",
+  "api": {
+    "sessions": {
+      "args": ["config", "from", "to", "skipped?"],
+      "returns": "array of neutral rows",
+      "errors": [1, 69, 78, 124],
+      "notes": "sessions_cmd wins over sessions_dir; skipped is an optional array that receives reader skip messages; missing/unreadable sessions_dir raises 78; from >= to raises 78"
+    },
+    "digest": {
+      "args": ["rows", "limit"],
+      "returns": ["format", "text", "skipped"],
+      "format": 1,
+      "errors": [1, 78],
+      "text": "Markdown sessions digest capped at limit bytes; text bytesize never exceeds limit",
+      "skipped": "array of strings for broken rows and shortened or left-out sessions"
+    }
+  },
+  "row_fields": ["id", "time", "role", "text"],
+  "row_rules": {
+    "id": "non-empty single-line string; integers are converted to strings",
+    "time": "ISO8601 timestamp string; stored verbatim; compared in UTC",
+    "role": "non-empty single-line string",
+    "text": "string; UTF-8 scrubbed",
+    "window": "from <= time < to"
+  },
+  "sources": {
+    "sessions_cmd": {
+      "argv": ["<sessions_cmd>...", "<absolute sessions_dir when configured>", "--from", "<from>", "--to", "<to>"],
+      "stdout": "neutral session JSONL, one object per line",
+      "timeout": "config timeout seconds, default 120",
+      "broken_lines": "skipped; good lines kept"
+    },
+    "folder": {
+      "recursive": true,
+      "extensions": [".jsonl", ".md", ".markdown"],
+      "skips_symlinks": true,
+      "jsonl": "one neutral row per line; invalid lines/rows skipped",
+      "markdown_turn_heading": "## or ### followed by <ISO time> <role> or <role> <ISO time>",
+      "markdown_invalid_heading": "a heading containing a date/time, or a role-like heading after a turn heading, is skipped as invalid turn heading; other unmatched headings stay in text",
+      "markdown_session_heading": "# Session <id> or ## Session <id>; default id is relative path without extension",
+      "markdown_plain": "a Markdown file with no turn headings and no invalid turn heading is one user row at file mtime",
+      "example": "## Session demo\n\n### user 2026-01-02T10:00:00Z\nhello\n\n### assistant 2026-01-02T10:00:01Z\nhi"
+    }
+  },
+  "digest": {
+    "text": "sections start with '## Session <id>'; entries use '### <role> <time>'",
+    "important_tiers": [
+      "user, human, owner, complaint, important roles, or roles containing complaint or important",
+      "roles containing error",
+      "last assistant turn in each session (final answer)",
+      "all other turns"
+    ],
+    "preservation": "higher tiers keep whole entries first; lower tiers are shortened or left out; every cut or omission is reported in text and skipped",
+    "skipped": [
+      "row N: missing id",
+      "row N: invalid time",
+      "session id: shortened to K of F bytes (C entries cut, O entries left out)",
+      "session id: left out by the limit (F bytes)"
+    ]
+  }
+}

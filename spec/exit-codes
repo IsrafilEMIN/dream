@@ -1,0 +1,12 @@
+0 done | finished | nothing to do
+1 failed | a check or run failed | read the failures and fix them
+2 refused | refused by a rule | review the reason before trying again
+64 usage | wrong command syntax | run dream help
+69 unreachable | no answer from the remote target | check the network and address, then retry
+70 crashed | unexpected internal error | read the log and fix the program
+75 busy | another run holds the lock or is not ready | try again later
+77 unsafe | unsafe operation | fix the named access problem
+78 settings | missing or invalid setting | correct the named setting
+124 timeout | time limit passed | read the log, then retry
+130 interrupted | interrupted | retry when ready
+143 stopped | stopped | retry when ready

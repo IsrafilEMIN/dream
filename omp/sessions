@@ -1,0 +1,154 @@
+#!/usr/bin/env ruby
+require 'json'
+require 'time'
+
+module DreamOmpSessions
+  module_function
+
+  def fail_usage(message)
+    warn "dream sessions: #{message}; sessions DIR --from ISO --to ISO"
+    exit 64
+  end
+
+  def parse_time(value, name)
+    Time.iso8601(value.to_s)
+  rescue ArgumentError
+    fail_usage("invalid --#{name} time")
+  end
+
+  def clean(text)
+    text.to_s.encode('UTF-8', invalid: :replace, undef: :replace, replace: '')
+  end
+
+  def content_text(message)
+    content = message['content']
+    return content if content.is_a?(String)
+    return '' unless content.is_a?(Array)
+    content.select { |part| part.is_a?(Hash) && part['type'] == 'text' }
+           .map { |part| part['text'].to_s }.reject(&:empty?).join("\n")
+  end
+
+  def message_time(event, message)
+    value = event['timestamp']
+    return value if value.is_a?(String) && !value.empty?
+    millis = message['timestamp']
+    return nil unless millis.is_a?(Numeric)
+    Time.at(millis / 1000.0).utc.iso8601(3)
+  end
+
+  def rows_from(path, from_time, to_time)
+    session_id = nil
+    cwd = nil
+    rows = []
+    File.open(path, 'r:UTF-8') do |file|
+      file.each_line do |raw|
+        line = clean(raw).strip
+        next if line.empty?
+        event = begin
+          JSON.parse(line)
+        rescue JSON::ParserError
+          nil
+        end
+        next unless event.is_a?(Hash)
+        if event['type'] == 'session'
+          id = event['id']
+          session_id = id if id.is_a?(String) && !id.empty?
+          cwd = event['cwd'] if event['cwd'].is_a?(String)
+          next
+        end
+        next unless event['type'] == 'message' && event['message'].is_a?(Hash)
+        message = event['message']
+        role = nil
+        text = ''
+        case message['role']
+        when 'user'
+          next if message['attribution'] == 'agent'
+          role = 'user'
+          text = content_text(message)
+        when 'assistant'
+          body = content_text(message)
+          error = message['errorMessage'].to_s
+          if message['stopReason'] == 'stop' && !body.strip.empty?
+            role = 'assistant'
+            text = body
+          elsif !error.strip.empty?
+            role = 'assistant-error'
+            text = error
+          end
+        when 'toolResult'
+          if message['isError'] == true
+            body = content_text(message).strip
+            next if body.empty?
+            role = 'tool-error'
+            text = body
+          end
+        end
+        next unless role
+        next if text.strip.empty?
+        time = message_time(event, message)
+        next unless time
+        parsed = begin
+          Time.iso8601(time)
+        rescue ArgumentError
+          next
+        end
+        next unless parsed >= from_time && parsed < to_time
+        rows << [parsed, {'id' => session_id.to_s, 'time' => time, 'role' => role, 'text' => text}]
+      end
+    end
+    fallback = File.basename(path, '.jsonl').split('_').last
+    fallback = File.basename(path, '.jsonl') if fallback.nil? || fallback.empty?
+    rows.each { |_, row| row['id'] = fallback if row['id'].empty? }
+    skip = cwd && cwd.split('/').include?('.dream-review')
+    skip ? [] : rows
+  rescue SystemCallError, IOError, EncodingError
+    []
+  end
+
+  def run(argv)
+    dir = nil
+    from = nil
+    to = nil
+    i = 0
+    while i < argv.length
+      arg = argv[i]
+      case arg
+      when '--from', '--to'
+        value = argv[i + 1]
+        fail_usage("--#{arg[2..-1]} needs a value") if value.nil? || value.start_with?('--')
+        arg == '--from' ? from = value : to = value
+        i += 2
+      else
+        if arg.start_with?('-')
+          fail_usage("unexpected #{arg}")
+        end
+        fail_usage('expected one DIR') if dir
+        dir = arg
+        i += 1
+      end
+    end
+    fail_usage('missing DIR') unless dir
+    fail_usage('missing --from') unless from
+    fail_usage('missing --to') unless to
+    from_time = parse_time(from, 'from')
+    to_time = parse_time(to, 'to')
+    fail_usage('--from must be before --to') unless from_time < to_time
+    return 0 unless File.directory?(dir)
+    files = Dir.glob(File.join(dir, '*.jsonl')) + Dir.glob(File.join(dir, '*', '*.jsonl'))
+    rows = []
+    order = 0
+    files.sort.each do |path|
+      next if File.symlink?(path) || !File.file?(path)
+      rows_from(path, from_time, to_time).each do |parsed, row|
+        rows << [parsed, order, row]
+        order += 1
+      end
+    end
+    rows.sort_by { |parsed, index, _| [parsed, index] }.each do |_, _, row|
+      puts JSON.generate(row)
+    end
+    0
+  end
+end
+
+exit DreamOmpSessions.run(ARGV) if $PROGRAM_NAME == __FILE__

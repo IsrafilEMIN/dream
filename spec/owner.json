@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "summary": {
+    "mode": "0644",
+    "fields": ["format", "reports"],
+    "states": ["accepted", "rejected", "applied", "refused"]
+  },
+  "target": {
+    "name": "config",
+    "files": ["AGENTS.md", "RULES.md", "WATCHDOG.md", "harnesses/omp/config.yml", "skills/"]
+  },
+  "template": {
+    "id": "p1",
+    "target": "config",
+    "base_rev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "file": "AGENTS.md",
+    "change": "Use short replies.\n",
+    "reason": "The owner asked for shorter answers.",
+    "quotes": ["stop writing long replies"],
+    "self_test": "A later answer states the rule in two sentences."
+  },
+  "report": {
+    "format": 1,
+    "date": "2026-12-26",
+    "lessons": ["Keep replies short."],
+    "proposals": [
+      {
+        "id": "p1",
+        "target": "config",
+        "base_rev": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "file": "AGENTS.md",
+        "change": "Use short replies.\n",
+        "reason": "The owner asked for shorter answers.",
+        "quotes": ["stop writing long replies"],
+        "self_test": "A later answer states the rule in two sentences."
+      }
+    ],
+    "facts": [
+      {
+        "id": "fact-1",
+        "exact_text": "The owner prefers short replies.",
+        "quote": "stop writing long replies"
+      }
+    ],
+    "skipped": []
+  },
+  "second": {
+    "id": "p2",
+    "file": "RULES.md",
+    "change": "Keep replies short and clear.\n",
+    "reason": "The owner asked for clear rules."
+  },
+  "allowed_files": ["AGENTS.md", "RULES.md", "WATCHDOG.md", "harnesses/omp/config.yml", "skills/example/SKILL.md"],
+  "forbidden_paths": ["owner/editor/settings.json", "tools.yml", "services.yml", "places.yml", "private/notes.json"],
+  "payload_keys": ["id", "target", "base_rev", "file", "change", "reason"],
+  "security_codes": {"unsafe": 77, "refused": 2, "settings": 78, "unreachable": 69, "failed": 1}
+}

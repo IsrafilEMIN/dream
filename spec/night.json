@@ -1,0 +1,7 @@
+{
+  "settings_errors": [{"extra":true},{"model_cmd":"ruby"},{"timeout":0},{"targets":[{"mystery":true}]},{"log_days":-1}],
+  "lesson":"Run the shortest relevant test before publishing a change.",
+  "failures":[{"script":"exit 69","code":69},{"script":"sleep 10","code":124},{"script":"exit 1","code":1}],
+  "fact_updates":[{"id":"1","state":"saved","memory_ref":"example"}],
+  "invalid_updates":[{"id":"1","state":"undone"},{"id":"absent","state":"saved"}]
+}
