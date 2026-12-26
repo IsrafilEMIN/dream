@@ -116,6 +116,26 @@ class NightTest < DreamTest
     refute File.exist?(path)
   end
 
+  def test_history_scan_catches_removed_addresses_in_sha256_repositories
+    git = lambda do |*args|
+      out, err, status = Open3.capture3('git', *args, chdir: @dir)
+      assert status.success?, err
+      out.strip
+    end
+    git.call('init', '--quiet', '--object-format=sha256')
+    path = File.join(@dir, 'sample')
+    address = ['sample', 'example.com'].join('@')
+    File.write(path, address)
+    git.call('add', 'sample')
+    git.call('commit', '-qm', 'first revision')
+    original = git.call('rev-parse', 'HEAD')
+    File.write(path, 'public')
+    git.call('commit', '-qam', 'replace address')
+    out, err, status = Open3.capture3(File.join(ROOT, 'test/pre-push'), 'HEAD', chdir: @dir)
+    assert_equal 1, status.exitstatus
+    assert_includes err, "#{original}:sample:1"
+    refute_includes out + err, address
+  end
   def test_private_addresses_are_not_echoed
     address = ['sample', 'example.com'].join('@')
     File.write(File.join(@dir, 'sample'), address)
