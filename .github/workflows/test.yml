@@ -1,0 +1,16 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: ./test/pre-push HEAD
+      - run: ./test/run
+      - run: ./release
+      - run: shasum -a 256 -c dist/*.sha256
